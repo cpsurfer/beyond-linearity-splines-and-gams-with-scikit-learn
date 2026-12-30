@@ -52,8 +52,33 @@ def age_grid(lo=18, hi=80, n=63):
     age = np.linspace(lo, hi, n)
     return pd.DataFrame({'age': age})
 
-# Step 3 - cv_tools (not yet solved)
-# TODO: implement
+# Step 3 - cv_tools
+import numpy as np
+from sklearn.model_selection import cross_val_score
+
+def cv_mse(model, X, y, cv):
+    scores = cross_val_score(model, X, y, cv=cv, scoring="neg_mean_squared_error")
+    mses = -scores
+    mean = mses.mean()
+    se = mses.std(ddof=1) / np.sqrt(len(mses))
+    return (float(mean), float(se))
+
+def cv_curve(make_model, X, y, values, cv):
+    means = []
+    ses = []
+    for v in values:
+        m, s = cv_mse(make_model(v), X, y, cv)
+        means.append(m)
+        ses.append(s)
+    return (means, ses)
+
+def one_se_rule(values, means, ses, prefer='smaller'):
+    best_idx = int(np.argmin(means))
+    cutoff = means[best_idx] + ses[best_idx]
+    candidates = [v for v, m in zip(values, means) if m <= cutoff]
+    if prefer == 'smaller':
+        return min(candidates)
+    return max(candidates)
 
 # Step 4 - polynomial_regression (not yet solved)
 # TODO: implement
