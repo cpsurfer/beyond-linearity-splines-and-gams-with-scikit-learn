@@ -80,8 +80,84 @@ def one_se_rule(values, means, ses, prefer='smaller'):
         return min(candidates)
     return max(candidates)
 
-# Step 4 - polynomial_regression (not yet solved)
-# TODO: implement
+# Step 4 - polynomial_regression
+import numpy as np
+from scipy.stats import f as f_dist
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import Pipeline
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+
+def poly_model(degree):
+    # TODO: StandardScaler -> PolynomialFeatures(degree, include_bias=False) -> LinearRegression
+    return Pipeline([
+        ("scaler", StandardScaler()),
+        ("poly", PolynomialFeatures(degree,include_bias=False)),
+        ("linear", LinearRegression())
+    ])
+    pass
+
+def poly_curve(X, y, degrees, cv):
+    # TODO: cv_curve over degrees
+    return cv_curve(poly_model,X,y,degrees,cv)
+    pass
+
+def anova_degrees(X, y, max_degree):
+    # TODO: [(d, F, p)] for the nested test of degree d against d - 1, d = 2..max_degree
+    y = np.asarray(y).ravel() #flatten to 1 D arrray using ravel
+    n = len(y)
+    results = []
+    for d in range(2,max_degree+1) :
+        #run model on d-1 and d
+        red_mod=poly_model(d-1)
+        full_mod=poly_model(d)
+        red_mod.fit(X,y)
+        full_mod.fit(X,y)
+        #make predictions
+        pred_red=red_mod.predict(X)
+        pred_full=full_mod.predict(X)
+        #calculate rss values
+        rss_red=np.sum((y-pred_red)**2)
+        rss_full=np.sum((y-pred_full)**2)
+        #calculate the degree of freedom using scikit learn
+        rank_red=red_mod.named_steps["linear"].rank_
+        rank_full=full_mod.named_steps["linear"].rank_
+        #additional parameters used by full model df_num
+        #and residual degree of freedoms df_den
+        df_num=rank_full-rank_red
+        df_den=len(y)-rank_full
+        if df_num <= 0 or df_den <= 0:
+            raise ValueError("Invalid degrees of freedom")
+        #calculate F-statistics and P-values
+        numerator = max(0.0, rss_red - rss_full) / df_num
+        denominator = rss_full / df_den
+        F = numerator / denominator if denominator > 0 else (np.inf if numerator > 0 else 0.0)
+        P=f_dist.sf(F,df_num,df_den)
+        results.append((d, float(F), float(P)))
+    return results
+    pass
+
+def choose_degree(X, y, degrees, cv, alpha=0.05):
+    # TODO: (CV minimizer over degrees, ANOVA choice: last significant degree before the first failure)
+    means, ses = poly_curve(X, y, degrees, cv)
+    cv_degree = degrees[np.argmin(means)]
+    anova_results = anova_degrees(X, y, max(degrees))
+    anova_degree = 1
+
+    for d, F, p in anova_results:
+        if p < alpha:
+            anova_degree = d
+        else:
+            break
+    return cv_degree, anova_degree
+    pass
+
+def curve_on_grid(model, grid):
+    # TODO: 1-D predictions on the grid rounded to 2 decimals
+    grid = np.asarray(grid).reshape(-1, 1) #scikit learn expects input array as 2-D
+    predictions = model.predict(grid)
+    return np.round(predictions.ravel(), 2)
+    pass
 
 # Step 5 - step_functions (not yet solved)
 # TODO: implement
