@@ -159,8 +159,41 @@ def curve_on_grid(model, grid):
     return np.round(predictions.ravel(), 2)
     pass
 
-# Step 5 - step_functions (not yet solved)
-# TODO: implement
+# Step 5 - step_functions
+import numpy as np
+from sklearn.linear_model import LinearRegression
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import KBinsDiscretizer
+
+def step_model(n_bins):
+    # TODO: KBinsDiscretizer(n_bins, encode='onehot-dense', strategy='uniform') -> LinearRegression
+    return make_pipeline(KBinsDiscretizer(n_bins=n_bins, encode='onehot-dense', strategy='uniform'), LinearRegression())
+    pass
+
+def step_curve(X, y, bins, cv):
+    # TODO: cv_curve over bin counts
+    return cv_curve(step_model,X,y,bins,cv)
+    pass
+
+def choose_bins(X, y, bins, cv):
+    # TODO: (argmin bins, one-SE bins preferring smaller)
+    means, se=step_curve(X,y,bins,cv)
+    bins_min = bins[int(np.argmin(means))]
+    bins_1se = one_se_rule(bins, means, se, prefer='smaller')
+    return bins_min, bins_1se
+    pass
+
+def bin_edges(model):
+    # TODO: fitted edges of the discretizer, rounded to 1 decimal
+    edges = model.named_steps['kbinsdiscretizer'].bin_edges_[0]
+    return np.round(edges, 1).tolist()
+    pass
+
+def step_levels(model, grid):
+    # TODO: sorted distinct predictions on the grid, rounded to 1 decimal
+    preds = np.round(model.predict(grid), 1)
+    return np.unique(preds)
+    pass
 
 # Step 6 - spline_regression (not yet solved)
 # TODO: implement
